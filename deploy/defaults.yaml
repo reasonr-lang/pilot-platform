@@ -1,0 +1,7 @@
+# What every environment of Fareline shares (plan 0042 of reasonr-compiler):
+# an environment's environment.yaml is laid over it. reasonr-deploy check
+# checks each against the platform's manifest and its engine.yaml.
+engine:
+  roles: {api: 1, "timers,dispatch": 1}
+tenants: [default]
+backup: {rpo: 5m, rto: 1h}

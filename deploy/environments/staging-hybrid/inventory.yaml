@@ -1,0 +1,5 @@
+# Three Lima virtual machines: Debian 13 and Rocky Linux 10.
+hosts:
+  db1: {address: 192.168.64.21, os: debian-13}
+  db2: {address: 192.168.64.22, os: rocky-10}
+  db3: {address: 192.168.64.23, os: debian-13}

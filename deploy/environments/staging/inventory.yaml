@@ -1,0 +1,7 @@
+# The host of staging: locally the Lima virtual machine c3 (Debian 13, the
+# vzNAT network), reached with Lima's key; app.fareline.test and
+# sso.fareline.test point at its address.
+#
+#   limactl create --name c3 --vm-type vz --network vzNAT template:debian-13
+hosts:
+  vm1: {address: 192.168.64.2, user: nikitamatsko, os: debian-13, key: ~/.lima/_config/user}
