@@ -14,8 +14,11 @@ engine:
     VAULT_TOKEN: "${secrets.vault-token}"
     TWILIO_ACCOUNT: "${secrets.twilio-account}"
     TWILIO_TOKEN: "${secrets.twilio-token}"
+    REASONR_S3_ACCESS_KEY: "${secrets.s3-access-key}"
+    REASONR_S3_SECRET_KEY: "${secrets.s3-secret-key}"
 dependencies:
   postgres: {placement: systemd, version: "19", hosts: [db1, db2, db3]}
   vault: {placement: systemd, version: "2.2", hosts: [db1, db2, db3]}
   keycloak: {placement: kubernetes, version: "26.5", realms: [.deploy/staging/realms/default.json]}
+  s3: {placement: systemd, version: "1.0.7", server: rustfs, hosts: [db1, db2, db3]}
 domains: {app: http://app.fareline.test, sso: http://sso.fareline.test}
