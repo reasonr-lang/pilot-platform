@@ -1,0 +1,21 @@
+# Staging in the reference combination C1: everything in Kubernetes on
+# operators (CloudNativePG, the Keycloak and Vault operators), applied by
+# Argo CD; locally on kind. Rendered from stage P4 of plan 0042.
+deploy: kubernetes
+artifact: {image: "fareline-engine:0.7.4", model: .deps/pilot-model/src}
+engine:
+  config: ../staging/engine.yaml
+  roles: {api: 2, "timers,dispatch": 1}
+  env:
+    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
+    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit"
+    REASONR_INTEGRATIONS_KEY: "${secrets.integrations-key}"
+    REASONR_SESSION_KEY: "${secrets.session-key}"
+    VAULT_TOKEN: "${secrets.vault-token}"
+    TWILIO_ACCOUNT: "${secrets.twilio-account}"
+    TWILIO_TOKEN: "${secrets.twilio-token}"
+dependencies:
+  postgres: {placement: kubernetes, version: "19"}
+  vault: {placement: kubernetes, version: "2.2"}
+  keycloak: {placement: kubernetes, version: "26.5", realms: [.deploy/staging/realms/default.json]}
+domains: {app: http://app.fareline.test, sso: http://sso.fareline.test}

@@ -1,0 +1,69 @@
+# Staging's configuration of the Fareline engine: as production's
+# (engine.yaml at the platform's root) on staging's names, which resolve
+# to the environment's hosts (reasonr-deploy's extra_hosts); no analytics
+# bus. The phone codes go through Twilio Verify with staging's account
+# (secrets.yaml): locally the staff sign in through Keycloak only.
+# Checked before a rollout: fareline-engine check --config deploy/environments/staging/engine.yaml <model>.
+engine: stateless
+
+stores:
+  main: { type: postgres, dsn_env: REASONR_DSN, tenancy: rls }
+  audit: { type: postgres, dsn_env: REASONR_AUDIT_DSN }
+
+state: main
+projections:
+  default: main
+events: audit
+
+integrations:
+  workers: 64
+  retry: { initial: 1s, multiplier: 2, max_interval: 1m, max_elapsed: 1h }
+  auth: { key_env: REASONR_INTEGRATIONS_KEY, kid: fareline-1 }
+  default: { type: http, url: http://fareline-integrations:8090, timeout: 10s }
+
+notifications:
+  hub: { type: postgres }
+  delivery: [websocket, longpoll]
+
+ingress:
+  - type: http
+    listen: ":8080"
+    codec: json
+    ui:
+      dir: /ui
+      # Every map of every app in the Fareline style (pilot-ui writes it into the build)
+      map: { style: /ui/map/fareline-light.json, style_dark: /ui/map/fareline-dark.json }
+      # The engine keeps people's sessions (reasonr-auth plan 0035): staff on
+      # Keycloak's pages, riders and drivers by phone on the apps' own screens.
+      auth:
+        session:
+          public: http://app.fareline.test:8080
+          key_env: REASONR_SESSION_KEY
+          phone: { verify: { type: twilio, account_env: TWILIO_ACCOUNT, token_env: TWILIO_TOKEN, service: VA00000000000000000000000000000000 } }
+
+auth:
+  # People and the external systems' service accounts: a Keycloak realm per
+  # tenant (a taxi company), made from the model (deploy/keycloak). The
+  # integration service (fareline-integrations --keycloak) and the identity
+  # service (reasonr-auth serve) answer as the service accounts
+  # system-<role> by client credentials.
+  - type: oidc
+    issuer: http://sso.fareline.test:8180/realms/{tenant}
+    actor: { type: Auth.User }
+    machine: client_id
+
+# Administrators act as a user of an app (X-Reasonr-Act-As) to see what the
+# user sees; every command made so is logged with the administrator.
+impersonation:
+  roles: [admin]
+
+tenants:
+  default: {}
+
+crypto:
+  kms: { type: vault, address: "http://vault:8200", key: reasonr, token_env: VAULT_TOKEN }
+  forget_log: audit
+
+telemetry:
+  logs: { format: json, level: info }
+  metrics: { type: prometheus, listen: ":9100" }

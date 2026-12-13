@@ -16,10 +16,18 @@ MODEL ?= v0.7.4
 UI ?= v0.7.4
 PILOT_MODEL ?= .deps/pilot-model
 PILOT_UI ?= .deps/pilot-ui
+# reasonr-deploy at DEPLOY: the environments' checker and renderer and the
+# Ansible collection reasonr.platform (plan 0042 of reasonr-compiler),
+# checked out by make deploy-deps into .deps/reasonr-deploy; DEPLOY_DIR — a
+# checkout of it — takes another. INTEGRATIONS: pilot-integrations' checkout
+# for its image.
+DEPLOY ?= v0.7.4
+DEPLOY_DIR ?= .deps/reasonr-deploy
+INTEGRATIONS ?= ../pilot-integrations
 export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
 
-.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm
+.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images
 
 all: check
 
@@ -77,3 +85,44 @@ test-race:
 # build of pilot-ui.
 images:
 	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" -f src/Dockerfile -t fareline-engine:0.7.4 .
+
+# The environments (deploy/, plan 0042): each description checked against
+# the manifest and its engine.yaml.
+DEPLOY_CMD = go run -C "$(DEPLOY_DIR)" ./cmd/reasonr-deploy -C "$(CURDIR)"
+
+deploy-deps:
+	if [ "$(DEPLOY_DIR)" = ".deps/reasonr-deploy" ]; then \
+	  rm -rf .deps/reasonr-deploy && git clone -q --depth 1 --branch $(DEPLOY) https://github.com/tycheg/reasonr-deploy .deps/reasonr-deploy; \
+	fi
+
+deploy-check:
+	$(DEPLOY_CMD) check
+
+# Staging (deploy/environments/staging, the combination C3): the images
+# saved for a host no registry reaches, the realm from the model with
+# staging's addresses, the secrets made, then the collection's playbook.
+# The host is in inventory.yaml (locally the Lima virtual machine c3); the
+# names app.fareline.test and sso.fareline.test point at it.
+staging: staging-images .deploy/staging/realms/default.json
+	$(DEPLOY_CMD) render staging
+	ANSIBLE_COLLECTIONS_PATH="$(abspath $(DEPLOY_DIR))/ansible" ANSIBLE_HOST_KEY_CHECKING=False \
+	  ansible-playbook -i .deploy/staging/inventory.yml .deploy/staging/site.yml < /dev/null
+
+# The drift: what the playbook would change on staging now (a manual change
+# shows here); the pipeline runs it on a schedule.
+staging-drift:
+	$(DEPLOY_CMD) render staging
+	ANSIBLE_COLLECTIONS_PATH="$(abspath $(DEPLOY_DIR))/ansible" ANSIBLE_HOST_KEY_CHECKING=False \
+	  ansible-playbook --check --diff -i .deploy/staging/inventory.yml .deploy/staging/site.yml < /dev/null
+
+staging-images:
+	mkdir -p .deploy/images
+	docker save -o .deploy/images/fareline-engine.tar fareline-engine:0.7.4
+	docker save -o .deploy/images/fareline-integrations.tar fareline-integrations:0.7.4
+
+.deploy/staging/realms/default.json:
+	$(DEPLOY_CMD) secrets staging
+	mkdir -p $(@D)
+	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging/secrets/systems-secret)" \
+	  reasonr-auth realm --tenant default --title Fareline --engine http://app.fareline.test:8080 \
+	  --phone Rider,Driver --agents src > $(CURDIR)/$@
