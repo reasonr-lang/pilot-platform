@@ -28,6 +28,16 @@ ingress:
   - type: http
     listen: ":8080"
     codec: json
+    # The apps' assistant (plan 0045 of reasonr-compiler): Claude through
+    # the Anthropic API with the key ANTHROPIC_API_KEY (none: it answers
+    # from the instructions only), the instructions of pilot-docs in the
+    # image, linked on GitHub, two million tokens a month.
+    assistant:
+      model: claude-sonnet-5-5
+      keyEnv: ANTHROPIC_API_KEY
+      instructions: /instructions
+      instructionsURL: https://github.com/tycheg/pilot-docs/blob/main/instructions
+      monthlyTokens: 2000000
     ui:
       dir: /ui
       # Every map of every app in the Fareline style (pilot-ui writes it into the build)

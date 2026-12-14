@@ -3,8 +3,9 @@ GO ?= go
 # and reasonrd: make tools) and the pilot parts the platform is built from,
 # by version: pilot-model at the tag MODEL (the model the configurations
 # are checked against) and pilot-ui at the tag UI (the UI build in the
-# image), checked out by make deps into .deps/. PILOT_MODEL and PILOT_UI —
-# checkouts of them — take others.
+# image) and pilot-docs at the tag DOCS (the instructions the assistant
+# links), checked out by make deps into .deps/. PILOT_MODEL, PILOT_UI and
+# PILOT_DOCS — checkouts of them — take others.
 # reasonr from reasonr-compiler at COMPILER, reasonrd from reasonr-dist at REASONR.
 COMPILER ?= v0.7.6
 REASONR ?= v0.7.6
@@ -14,8 +15,10 @@ AUTH ?= v0.7.6
 TENANT ?= default
 MODEL ?= v0.7.6
 UI ?= v0.7.6
+DOCS ?= v0.7.6
 PILOT_MODEL ?= .deps/pilot-model
 PILOT_UI ?= .deps/pilot-ui
+PILOT_DOCS ?= .deps/pilot-docs
 # reasonr-deploy at DEPLOY: the environments' checker and renderer and the
 # Ansible collection reasonr.platform (plan 0042 of reasonr-compiler),
 # checked out by make deploy-deps into .deps/reasonr-deploy; DEPLOY_DIR — a
@@ -26,6 +29,7 @@ DEPLOY_DIR ?= .deps/reasonr-deploy
 INTEGRATIONS ?= ../pilot-integrations
 export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
+export PILOT_DOCS := $(abspath $(PILOT_DOCS))
 
 .PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images
 
@@ -39,6 +43,9 @@ deps:
 	fi
 	if [ "$(PILOT_UI)" = "$(CURDIR)/.deps/pilot-ui" ]; then \
 	  rm -rf .deps/pilot-ui && git clone -q --depth 1 --branch $(UI) https://github.com/tycheg/pilot-ui .deps/pilot-ui; \
+	fi
+	if [ "$(PILOT_DOCS)" = "$(CURDIR)/.deps/pilot-docs" ]; then \
+	  rm -rf .deps/pilot-docs && git clone -q --depth 1 --branch $(DOCS) https://github.com/tycheg/pilot-docs .deps/pilot-docs; \
 	fi
 	cd "$(PILOT_MODEL)" && reasonr mod download
 
@@ -84,7 +91,7 @@ test-race:
 # The fareline-engine image: the engine from the released modules and the UI
 # build of pilot-ui.
 images:
-	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" -f src/Dockerfile -t fareline-engine:0.7.6 .
+	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" --build-context instructions="$(PILOT_DOCS)/instructions" -f src/Dockerfile -t fareline-engine:0.7.6 .
 
 # The environments (deploy/, plan 0042): each description checked against
 # the manifest and its engine.yaml.
