@@ -35,7 +35,7 @@ export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
 export PILOT_DOCS := $(abspath $(PILOT_DOCS))
 
-.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s
+.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s archive staging-vms
 
 all: check
 
@@ -169,4 +169,31 @@ staging-k8s: .deploy/staging-k8s/realms/default.json
 	mkdir -p $(@D)
 	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-k8s/secrets/systems-secret)" \
 	  reasonr-auth realm --tenant default --title Fareline --engine http://localhost:8080 --internal http://engine:8080 \
+	  --phone Rider,Driver --agents src > $(CURDIR)/$@
+
+# The release's archive for Linux services (staging-vms, the combination C4):
+# the engine's image's filesystem — the engine, the interface's build, the
+# instructions — which each role's unit runs in (RootDirectory).
+ARCHIVE_IMAGE ?= fareline-engine:0.7.6
+archive:
+	mkdir -p .deploy/images
+	id=$$(docker create $(ARCHIVE_IMAGE)) && docker export $$id | gzip > .deploy/images/fareline-app-0.7.6-linux-arm64.tar.gz; docker rm $$id >/dev/null
+
+# Staging as Linux services on three virtual machines (C4): Debian 13 and
+# Rocky Linux 10 (inventory.yaml), PostgreSQL by autobase's Patroni, Vault's
+# raft, Keycloak on two, RustFS distributed, the engine on two. The
+# collections: reasonr-deploy's and vitabaks.autobase (ANSIBLE_COLLECTIONS_PATH).
+staging-vms: archive .deploy/staging-vms/realms/default.json
+	$(DEPLOY_CMD) secrets staging-vms
+	$(DEPLOY_CMD) render staging-vms
+	# OBJC_DISABLE_INITIALIZE_FORK_SAFETY: a controller on macOS, whose forked
+	# workers otherwise die on a lookup of a release's index.
+	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES ANSIBLE_HOST_KEY_CHECKING=False \
+	  ansible-playbook -i .deploy/staging-vms/inventory.yml .deploy/staging-vms/site.yml < /dev/null
+
+.deploy/staging-vms/realms/default.json:
+	$(DEPLOY_CMD) secrets staging-vms
+	mkdir -p $(@D)
+	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-vms/secrets/systems-secret)" \
+	  reasonr-auth realm --tenant default --title Fareline --engine http://app.fareline.test:8080 \
 	  --phone Rider,Driver --agents src > $(CURDIR)/$@
