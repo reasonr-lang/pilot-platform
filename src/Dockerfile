@@ -6,12 +6,12 @@
 # image: it is mounted as a volume. The build context is the platform
 # directory (engine*.yaml at its root); make images runs:
 #
-#   docker build --build-context ui=.deps/pilot-ui/web -f src/Dockerfile -t fareline-engine:0.7.5 .
+#   docker build --build-context ui=.deps/pilot-ui/web -f src/Dockerfile -t fareline-engine:0.7.6 .
 #   cd ../pilot-model && reasonr test && reasonr dev   # the model on this image (reasonr.yaml)
 FROM scratch AS ui
 
 FROM golang:1.27.4 AS build
-ARG REASONR_BUILD=v0.7.5
+ARG REASONR_BUILD=v0.7.6
 RUN go install github.com/tycheg/reasonr-engine/cmd/reasonr-build@${REASONR_BUILD}
 WORKDIR /src/engine
 COPY src/engine/ ./

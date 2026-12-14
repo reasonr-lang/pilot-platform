@@ -6,14 +6,14 @@ GO ?= go
 # image), checked out by make deps into .deps/. PILOT_MODEL and PILOT_UI —
 # checkouts of them — take others.
 # reasonr from reasonr-compiler at COMPILER, reasonrd from reasonr-dist at REASONR.
-COMPILER ?= v0.7.5
-REASONR ?= v0.7.5
-REASONR_BUILD ?= v0.7.5
+COMPILER ?= v0.7.6
+REASONR ?= v0.7.6
+REASONR_BUILD ?= v0.7.6
 # reasonr-auth: the realm of a tenant from the model (deploy/keycloak).
-AUTH ?= v0.7.5
+AUTH ?= v0.7.6
 TENANT ?= default
-MODEL ?= v0.7.5
-UI ?= v0.7.5
+MODEL ?= v0.7.6
+UI ?= v0.7.6
 PILOT_MODEL ?= .deps/pilot-model
 PILOT_UI ?= .deps/pilot-ui
 # reasonr-deploy at DEPLOY: the environments' checker and renderer and the
@@ -84,7 +84,7 @@ test-race:
 # The fareline-engine image: the engine from the released modules and the UI
 # build of pilot-ui.
 images:
-	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" -f src/Dockerfile -t fareline-engine:0.7.5 .
+	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" -f src/Dockerfile -t fareline-engine:0.7.6 .
 
 # The environments (deploy/, plan 0042): each description checked against
 # the manifest and its engine.yaml.
@@ -118,8 +118,8 @@ staging-drift:
 
 staging-images:
 	mkdir -p .deploy/images
-	docker save -o .deploy/images/fareline-engine.tar fareline-engine:0.7.5
-	docker save -o .deploy/images/fareline-integrations.tar fareline-integrations:0.7.5
+	docker save -o .deploy/images/fareline-engine.tar fareline-engine:0.7.6
+	docker save -o .deploy/images/fareline-integrations.tar fareline-integrations:0.7.6
 
 .deploy/staging/realms/default.json:
 	$(DEPLOY_CMD) secrets staging
