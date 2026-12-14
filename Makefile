@@ -104,6 +104,7 @@ deploy-check:
 # The host is in inventory.yaml (locally the Lima virtual machine c3); the
 # names app.fareline.test and sso.fareline.test point at it.
 staging: staging-images .deploy/staging/realms/default.json
+	$(DEPLOY_CMD) secrets staging
 	$(DEPLOY_CMD) render staging
 	ANSIBLE_COLLECTIONS_PATH="$(abspath $(DEPLOY_DIR))/ansible" ANSIBLE_HOST_KEY_CHECKING=False \
 	  ansible-playbook -i .deploy/staging/inventory.yml .deploy/staging/site.yml < /dev/null
