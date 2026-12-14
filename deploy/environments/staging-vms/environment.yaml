@@ -1,8 +1,9 @@
 # Staging in the reference combination C4: everything as Linux services on
 # three virtual machines, highly available (Patroni, Vault's raft, Keycloak
 # on two). The engine from the archive as systemd units per role; the
-# PostgreSQL cluster by autobase (Patroni, etcd). Rendered from stage P5 of
-# plan 0042:
+# PostgreSQL cluster by autobase (Patroni on the two Debian hosts, since its
+# replicas are physical copies; etcd on all three). Rendered from stage P5
+# of plan 0042:
 #
 #   make staging-vms   # the archive, the realm, the secrets, then Ansible
 deploy: systemd
@@ -22,7 +23,7 @@ engine:
     REASONR_S3_ACCESS_KEY: "${secrets.s3-access-key}"
     REASONR_S3_SECRET_KEY: "${secrets.s3-secret-key}"
 dependencies:
-  postgres: {placement: systemd, version: "19", hosts: [vm1, vm2, vm3]}
+  postgres: {placement: systemd, version: "19", hosts: [vm1, vm3]}
   vault: {placement: systemd, version: "2.2", hosts: [vm1, vm2, vm3]}
   keycloak: {placement: systemd, version: "26.5", hosts: [vm2, vm3], realms: [.deploy/staging-vms/realms/default.json]}
   s3: {placement: systemd, version: "1.0.7", server: rustfs, hosts: [vm1, vm2, vm3]}
