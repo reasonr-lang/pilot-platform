@@ -31,7 +31,7 @@ export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
 export PILOT_DOCS := $(abspath $(PILOT_DOCS))
 
-.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images
+.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s
 
 all: check
 
@@ -133,4 +133,35 @@ staging-images:
 	mkdir -p $(@D)
 	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging/secrets/systems-secret)" \
 	  reasonr-auth realm --tenant default --title Fareline --engine http://app.fareline.test:8080 \
+	  --phone Rider,Driver --agents src > $(CURDIR)/$@
+
+# Staging in Kubernetes (deploy/environments/staging-k8s, the combination
+# C1): the engine's image with the model and its modules (loaded into the
+# kind cluster KIND), the secrets as Kubernetes Secrets, the environment
+# rendered into the GitOps repository GITOPS (a git repository Argo CD
+# reads at GITOPS_URL) and committed, then Argo CD's root Application.
+# Locally the cluster is kind with Argo CD; the apps reach it through
+# kubectl port-forward at localhost:8080 (the engine) and :8180 (Keycloak).
+KIND ?= c1
+GITOPS ?= .deploy/gitops
+GITOPS_URL ?= git://host.docker.internal/gitops
+staging-k8s: .deploy/staging-k8s/realms/default.json
+	img=$$($(DEPLOY_CMD) image staging-k8s | tail -1) && \
+	  if [ -n "$(KIND)" ]; then kind load docker-image $$img --name $(KIND); fi
+	$(DEPLOY_CMD) secrets --kubernetes staging-k8s | kubectl apply -f -
+	[ -d $(GITOPS)/.git ] || git init -q -b main $(GITOPS)
+	rm -rf $(GITOPS)/staging-k8s
+	$(DEPLOY_CMD) render -o $(abspath $(GITOPS))/staging-k8s --repo $(GITOPS_URL) --path staging-k8s staging-k8s
+	cd $(GITOPS) && git add -A && (git diff --cached --quiet || git commit -qm "staging-k8s from $$(git -C $(CURDIR) rev-parse --short HEAD)") && \
+	  if git remote | grep -q .; then git push -q; fi
+	kubectl apply -f $(GITOPS)/staging-k8s/argocd/root.yaml
+
+# The realm of staging-k8s: the apps sign in through Keycloak at
+# localhost:8180, the engine's phone provider at localhost:8080 for the
+# browser and at engine:8080 in the cluster.
+.deploy/staging-k8s/realms/default.json:
+	$(DEPLOY_CMD) secrets staging-k8s
+	mkdir -p $(@D)
+	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-k8s/secrets/systems-secret)" \
+	  reasonr-auth realm --tenant default --title Fareline --engine http://localhost:8080 --internal http://engine:8080 \
 	  --phone Rider,Driver --agents src > $(CURDIR)/$@
