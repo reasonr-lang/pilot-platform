@@ -4,7 +4,7 @@
 deploy: kubernetes
 artifact: {image: "fareline-engine:0.7.6", model: .deps/pilot-model/src}
 engine:
-  config: ../staging/engine.yaml
+  config: engine.yaml
   roles: {api: 2, "timers,dispatch": 1}
   env:
     REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
