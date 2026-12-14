@@ -5,7 +5,8 @@ GO ?= go
 # are checked against) and pilot-ui at the tag UI (the UI build in the
 # image) and pilot-docs at the tag DOCS (the instructions the assistant
 # links), checked out by make deps into .deps/. PILOT_MODEL, PILOT_UI and
-# PILOT_DOCS — checkouts of them — take others.
+# PILOT_DOCS — checkouts of them — take others; MODEL_REPO, UI_REPO and
+# DOCS_REPO other repositories (a mirror on a local GitLab).
 # reasonr from reasonr-compiler at COMPILER, reasonrd from reasonr-dist at REASONR.
 COMPILER ?= v0.7.6
 REASONR ?= v0.7.6
@@ -16,6 +17,9 @@ TENANT ?= default
 MODEL ?= v0.7.6
 UI ?= v0.7.6
 DOCS ?= v0.7.6
+MODEL_REPO ?= https://github.com/tycheg/pilot-model
+UI_REPO ?= https://github.com/tycheg/pilot-ui
+DOCS_REPO ?= https://github.com/tycheg/pilot-docs
 PILOT_MODEL ?= .deps/pilot-model
 PILOT_UI ?= .deps/pilot-ui
 PILOT_DOCS ?= .deps/pilot-docs
@@ -24,7 +28,7 @@ PILOT_DOCS ?= .deps/pilot-docs
 # checked out by make deploy-deps into .deps/reasonr-deploy; DEPLOY_DIR — a
 # checkout of it — takes another. INTEGRATIONS: pilot-integrations' checkout
 # for its image.
-DEPLOY ?= v0.7.4
+DEPLOY ?= v0.7.6
 DEPLOY_DIR ?= .deps/reasonr-deploy
 INTEGRATIONS ?= ../pilot-integrations
 export PILOT_MODEL := $(abspath $(PILOT_MODEL))
@@ -39,13 +43,13 @@ check: fmt-check vet lint test
 
 deps:
 	if [ "$(PILOT_MODEL)" = "$(CURDIR)/.deps/pilot-model" ]; then \
-	  rm -rf .deps/pilot-model && git clone -q --depth 1 --branch $(MODEL) https://github.com/tycheg/pilot-model .deps/pilot-model; \
+	  rm -rf .deps/pilot-model && git clone -q --depth 1 --branch $(MODEL) $(MODEL_REPO) .deps/pilot-model; \
 	fi
 	if [ "$(PILOT_UI)" = "$(CURDIR)/.deps/pilot-ui" ]; then \
-	  rm -rf .deps/pilot-ui && git clone -q --depth 1 --branch $(UI) https://github.com/tycheg/pilot-ui .deps/pilot-ui; \
+	  rm -rf .deps/pilot-ui && git clone -q --depth 1 --branch $(UI) $(UI_REPO) .deps/pilot-ui; \
 	fi
 	if [ "$(PILOT_DOCS)" = "$(CURDIR)/.deps/pilot-docs" ]; then \
-	  rm -rf .deps/pilot-docs && git clone -q --depth 1 --branch $(DOCS) https://github.com/tycheg/pilot-docs .deps/pilot-docs; \
+	  rm -rf .deps/pilot-docs && git clone -q --depth 1 --branch $(DOCS) $(DOCS_REPO) .deps/pilot-docs; \
 	fi
 	cd "$(PILOT_MODEL)" && reasonr mod download
 
@@ -58,6 +62,7 @@ tools:
 	$(GO) install github.com/tycheg/reasonr-dist/cmd/reasonrd@$(REASONR)
 	$(GO) install github.com/tycheg/reasonr-engine/cmd/reasonr-build@$(REASONR_BUILD)
 	$(GO) install github.com/tycheg/reasonr-auth/cmd/reasonr-auth@$(AUTH)
+	$(GO) install honnef.co/go/tools/cmd/staticcheck@2026.2.2
 
 # The Keycloak realm of the tenant TENANT from the pinned model
 # (deploy/keycloak/README.md): the riders' and drivers' apps sign in by
