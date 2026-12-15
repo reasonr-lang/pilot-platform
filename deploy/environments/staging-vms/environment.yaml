@@ -1,15 +1,20 @@
 # Staging in the reference combination C4: everything as Linux services on
 # three virtual machines, highly available (Patroni, Vault's raft, Keycloak
-# on two). The engine from the archive as systemd units per role. Rendered
-# from stage P5 of plan 0042.
+# on two). The engine from the archive as systemd units per role; the
+# PostgreSQL cluster by autobase (Patroni on the two Debian hosts, since its
+# replicas are physical copies; etcd on all three). Rendered from stage P5
+# of plan 0042:
+#
+#   make staging-vms   # the archive, the realm, the secrets, then Ansible
 deploy: systemd
-artifact: {archive: .deploy/images/fareline-app-0.7.4-linux-arm64.tar.gz, sha256: "0000000000000000000000000000000000000000000000000000000000000000", model: .deps/pilot-model/src}
+# The archive is the engine's image's filesystem (make archive).
+artifact: {archive: .deploy/images/fareline-app-0.7.6-linux-arm64.tar.gz, entrypoint: /fareline-engine, model: .deps/pilot-model/src}
 engine:
   config: ../staging/engine.yaml
   hosts: [vm1, vm2]
   env:
-    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
-    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit"
+    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr?target_session_attrs=read-write"
+    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit?target_session_attrs=read-write"
     REASONR_INTEGRATIONS_KEY: "${secrets.integrations-key}"
     REASONR_SESSION_KEY: "${secrets.session-key}"
     VAULT_TOKEN: "${secrets.vault-token}"
@@ -18,8 +23,8 @@ engine:
     REASONR_S3_ACCESS_KEY: "${secrets.s3-access-key}"
     REASONR_S3_SECRET_KEY: "${secrets.s3-secret-key}"
 dependencies:
-  postgres: {placement: systemd, version: "19", hosts: [vm1, vm2, vm3]}
+  postgres: {placement: systemd, version: "19", hosts: [vm1, vm3]}
   vault: {placement: systemd, version: "2.2", hosts: [vm1, vm2, vm3]}
-  keycloak: {placement: systemd, version: "26.5", hosts: [vm2, vm3], realms: [.deploy/staging/realms/default.json]}
+  keycloak: {placement: systemd, version: "26.5", hosts: [vm2, vm3], realms: [.deploy/staging-vms/realms/default.json]}
   s3: {placement: systemd, version: "1.0.7", server: rustfs, hosts: [vm1, vm2, vm3]}
-domains: {app: http://app.fareline.test, sso: http://sso.fareline.test}
+domains: {app: http://app.fareline.test:8080, sso: http://sso.fareline.test:8180}

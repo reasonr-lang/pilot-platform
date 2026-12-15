@@ -35,7 +35,7 @@ export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
 export PILOT_DOCS := $(abspath $(PILOT_DOCS))
 
-.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s
+.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s staging-hybrid staging-hybrid-tunnels archive staging-vms
 
 all: check
 
@@ -169,4 +169,70 @@ staging-k8s: .deploy/staging-k8s/realms/default.json
 	mkdir -p $(@D)
 	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-k8s/secrets/systems-secret)" \
 	  reasonr-auth realm --tenant default --title Fareline --engine http://localhost:8080 --internal http://engine:8080 \
+	  --phone Rider,Driver --agents src > $(CURDIR)/$@
+
+# Staging in the combination C2 (deploy/environments/staging-hybrid): the
+# engine and Keycloak in the kind cluster as staging-k8s, PostgreSQL, Vault
+# and RustFS as Linux services on C4's virtual machines. The playbook
+# beside (.deploy/staging-hybrid-hosts) makes the parts on the hosts and
+# Vault's token first; then the image, the secrets, the hosts' addresses
+# (EndpointSlices, which Argo CD leaves out) and the GitOps repository as
+# staging-k8s. kind reaches the hosts' parts through the
+# Mac's ports staging-hybrid-tunnels forwards (inventory.yaml, reach).
+staging-hybrid: .deploy/staging-hybrid/realms/default.json staging-hybrid-tunnels
+	[ -d $(GITOPS)/.git ] || git init -q -b main $(GITOPS)
+	rm -rf $(GITOPS)/staging-hybrid
+	$(DEPLOY_CMD) render -o $(abspath $(GITOPS))/staging-hybrid --repo $(GITOPS_URL) --path staging-hybrid staging-hybrid
+	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES ANSIBLE_HOST_KEY_CHECKING=False \
+	  ansible-playbook -i .deploy/staging-hybrid-hosts/inventory.yml .deploy/staging-hybrid-hosts/site.yml < /dev/null
+	img=$$($(DEPLOY_CMD) image staging-hybrid | tail -1) && \
+	  if [ -n "$(KIND)" ]; then kind load docker-image $$img --name $(KIND); fi
+	$(DEPLOY_CMD) secrets --kubernetes staging-hybrid | kubectl apply -f -
+	kubectl apply -f .deploy/staging-hybrid-hosts/endpoints.yaml
+	cd $(GITOPS) && git add -A && (git diff --cached --quiet || git commit -qm "staging-hybrid from $$(git -C $(CURDIR) rev-parse --short HEAD)") && \
+	  if git remote | grep -q .; then git push -q; fi
+	kubectl apply -f $(GITOPS)/staging-hybrid/argocd/root.yaml
+
+# The Mac's ports kind reaches the hosts' parts at (inventory.yaml's reach),
+# forwarded through the first virtual machine's SSH port.
+staging-hybrid-tunnels:
+	pgrep -f "25432:192.168.104.3:5432" >/dev/null || ssh -f -N -o StrictHostKeyChecking=accept-new -o ExitOnForwardFailure=yes \
+	  -i ~/.lima/_config/user -p 49752 nikitamatsko@127.0.0.1 \
+	  -L 25432:192.168.104.3:5432 -L 25433:192.168.104.1:5432 \
+	  -L 28200:192.168.104.3:8200 -L 28201:192.168.104.4:8200 -L 28202:192.168.104.1:8200 \
+	  -L 29000:192.168.104.3:9000 -L 29001:192.168.104.4:9000 -L 29002:192.168.104.1:9000
+
+# The realm of staging-hybrid: staging-k8s's, with this environment's secret.
+.deploy/staging-hybrid/realms/default.json:
+	$(DEPLOY_CMD) secrets staging-hybrid
+	mkdir -p $(@D)
+	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-hybrid/secrets/systems-secret)" \
+	  reasonr-auth realm --tenant default --title Fareline --engine http://localhost:8080 --internal http://engine:8080 \
+	  --phone Rider,Driver --agents src > $(CURDIR)/$@
+
+# The release's archive for Linux services (staging-vms, the combination C4):
+# the engine's image's filesystem — the engine, the interface's build, the
+# instructions — which each role's unit runs in (RootDirectory).
+ARCHIVE_IMAGE ?= fareline-engine:0.7.6
+archive:
+	mkdir -p .deploy/images
+	id=$$(docker create $(ARCHIVE_IMAGE)) && docker export $$id | gzip > .deploy/images/fareline-app-0.7.6-linux-arm64.tar.gz; docker rm $$id >/dev/null
+
+# Staging as Linux services on three virtual machines (C4): Debian 13 and
+# Rocky Linux 10 (inventory.yaml), PostgreSQL by autobase's Patroni, Vault's
+# raft, Keycloak on two, RustFS distributed, the engine on two. The
+# collections: reasonr-deploy's and vitabaks.autobase (ANSIBLE_COLLECTIONS_PATH).
+staging-vms: archive .deploy/staging-vms/realms/default.json
+	$(DEPLOY_CMD) secrets staging-vms
+	$(DEPLOY_CMD) render staging-vms
+	# OBJC_DISABLE_INITIALIZE_FORK_SAFETY: a controller on macOS, whose forked
+	# workers otherwise die on a lookup of a release's index.
+	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES ANSIBLE_HOST_KEY_CHECKING=False \
+	  ansible-playbook -i .deploy/staging-vms/inventory.yml .deploy/staging-vms/site.yml < /dev/null
+
+.deploy/staging-vms/realms/default.json:
+	$(DEPLOY_CMD) secrets staging-vms
+	mkdir -p $(@D)
+	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-vms/secrets/systems-secret)" \
+	  reasonr-auth realm --tenant default --title Fareline --engine http://app.fareline.test:8080 \
 	  --phone Rider,Driver --agents src > $(CURDIR)/$@

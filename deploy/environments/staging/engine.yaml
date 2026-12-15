@@ -32,6 +32,10 @@ ingress:
   - type: http
     listen: ":8080"
     codec: json
+    # Agents try the model's tools on staging (POST /mcp, the caller's own
+    # rights); the backups' drill signs a rider up and deletes the account
+    # through them.
+    mcp: true
     ui:
       dir: /ui
       # Every map of every app in the Fareline style (pilot-ui writes it into the build)
