@@ -17,6 +17,9 @@ token:
   client: drill
   user: drill-rider
   passwordEnv: PROBE_PASSWORD
+  # People sign in during the update too: a sign-in every 5 s shows the
+  # identity provider's stop.
+  renew: 5s
 rate: 20
 requests:
   - {method: GET, path: /app/Rider}
