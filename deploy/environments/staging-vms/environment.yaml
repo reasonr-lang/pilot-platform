@@ -10,6 +10,9 @@ deploy: systemd
 # The archive is the engine's image's filesystem (make archive).
 artifact: {archive: .deploy/images/fareline-app-0.7.7-linux-arm64.tar.gz, entrypoint: /fareline-engine, model: .deps/pilot-model/src}
 engine:
+  # A migration whose locks would make writes wait on a table of more rows
+  # stops the release before it runs (compiler plan 0046): split the change.
+  migration: {refuseRows: 100000}
   config: ../staging/engine.yaml
   hosts: [vm1, vm2]
   env:
