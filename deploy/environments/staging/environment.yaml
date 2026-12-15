@@ -11,6 +11,7 @@ artifact:
   files: [.deploy/images/fareline-engine.tar, .deploy/images/fareline-integrations.tar]
 engine:
   hosts: [vm1]
+  roles: {api: 2, "timers,dispatch": 1}
   env:
     REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
     REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit"
@@ -36,6 +37,10 @@ services:
     env:
       REASONR_SYSTEMS_SECRET: "${secrets.systems-secret}"
       STRIPE_SECRET_KEY: sk_test_123
+# HAProxy before the api role's two instances in the same host: the
+# engine's update stops nothing; the dependencies run in one instance each
+# and stop for their own updates (compiler plan 0046, the simple layout).
+balancer: {placement: compose, version: "3.0", hosts: [vm1]}
 domains:
   app: http://app.fareline.test:8080
   sso: http://sso.fareline.test:8180
