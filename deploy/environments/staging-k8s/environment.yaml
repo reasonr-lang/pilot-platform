@@ -22,7 +22,7 @@ engine:
 # Every dependency in several instances (compiler plan 0046): no single
 # point of failure, so no update stops the environment.
 dependencies:
-  postgres: {placement: kubernetes, version: "19", instances: 2}
+  postgres: {placement: kubernetes, version: "19", instances: 2, cluster: postgres-19}
   vault: {placement: kubernetes, version: "2.2", instances: 3}
   keycloak: {placement: kubernetes, version: "26.5", instances: 2, realms: [.deploy/staging-k8s/realms/default.json]}
   s3: {placement: kubernetes, version: "1.0.6", server: rustfs, instances: 3}
