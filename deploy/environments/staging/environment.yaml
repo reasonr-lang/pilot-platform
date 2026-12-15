@@ -6,7 +6,7 @@
 #   make staging          # the images, the realm, the secrets, then Ansible
 deploy: compose
 artifact:
-  image: fareline-engine:0.7.6
+  image: fareline-engine:0.7.7
   model: .deps/pilot-model/src
   files: [.deploy/images/fareline-engine.tar, .deploy/images/fareline-integrations.tar]
 engine:
@@ -30,7 +30,7 @@ dependencies:
 services:
   stripe-mock: {image: "stripe/stripe-mock:latest", port: 12111}
   fareline-integrations:
-    image: fareline-integrations:0.7.6
+    image: fareline-integrations:0.7.7
     port: 8090
     args: [--engine, "http://engine-api:8080", --stripe, "http://stripe-mock:12111", --stripe-mock=true, --keycloak, "http://sso.fareline.test:8180"]
     env:

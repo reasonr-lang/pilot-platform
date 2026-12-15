@@ -7,7 +7,7 @@
 #
 #   make staging-hybrid
 deploy: kubernetes
-artifact: {image: "fareline-engine:0.7.6", model: .deps/pilot-model/src}
+artifact: {image: "fareline-engine:0.7.7", model: .deps/pilot-model/src}
 engine:
   # staging-k8s's: OIDC through Keycloak's Service, the realm at localhost.
   config: ../staging-k8s/engine.yaml

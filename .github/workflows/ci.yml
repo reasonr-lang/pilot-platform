@@ -25,7 +25,7 @@ jobs:
       deploy-ref: v0.7.7
       postgres: true
       targets: ui fmt-check vet lint test images
-      image: fareline-engine:0.7.6
+      image: fareline-engine:0.7.7
       publish: true
 
   staging:
