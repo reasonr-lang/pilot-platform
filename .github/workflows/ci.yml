@@ -1,51 +1,69 @@
 name: ci
 
+# The platform's pipelines from reasonr-deploy (plan 0042 §5): the checks
+# and the image, signed on main; staging-k8s deployed from main and a
+# preview per pull request once the repository names its GitOps repository
+# (the variable GITOPS) with the secrets GITOPS_TOKEN and KUBECONFIG.
+
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:19
-        env:
-          POSTGRES_USER: reasonr
-          POSTGRES_PASSWORD: reasonr
-          POSTGRES_DB: reasonr
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U reasonr"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      REASONR_TEST_POSTGRES: postgres://reasonr:reasonr@localhost:5432/reasonr
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: "1.27.4"
-          cache-dependency-path: src/engine/go.sum
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "26.13.1"
-      - name: reasonr, reasonrd, reasonr-build
-        run: make tools && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: the model and the UI of the pinned versions, the UI build
-        run: make deps ui
-      - name: gofmt
-        run: make fmt-check
-      - name: vet
-        run: make vet
-      - name: staticcheck
-        run: |
-          go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
-          make lint
-      - name: test
-        run: make test-race
-      - name: the fareline-engine image
-        run: make images
+  check:
+    if: github.event.action != 'closed'
+    uses: tycheg/reasonr-deploy/.github/workflows/platform.yml@v0.7.7
+    with:
+      deploy-ref: v0.7.7
+      postgres: true
+      targets: ui fmt-check vet lint test images
+      image: fareline-engine:0.7.6
+      publish: true
+
+  staging:
+    needs: check
+    if: vars.GITOPS != '' && github.event_name == 'push'
+    uses: tycheg/reasonr-deploy/.github/workflows/deploy.yml@v0.7.7
+    with:
+      deploy-ref: v0.7.7
+      environment: staging-k8s
+      gitops: ${{ vars.GITOPS }}
+      build: make ui images
+    secrets:
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}
+      kubeconfig: ${{ secrets.KUBECONFIG }}
+
+  preview:
+    needs: check
+    if: vars.GITOPS != '' && github.event_name == 'pull_request' && github.event.action != 'closed'
+    uses: tycheg/reasonr-deploy/.github/workflows/deploy.yml@v0.7.7
+    with:
+      deploy-ref: v0.7.7
+      environment: staging-k8s
+      gitops: ${{ vars.GITOPS }}
+      preview: pr-${{ github.event.number }}
+      build: make ui images
+    secrets:
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}
+      kubeconfig: ${{ secrets.KUBECONFIG }}
+
+  preview-stop:
+    if: vars.GITOPS != '' && github.event_name == 'pull_request' && github.event.action == 'closed'
+    uses: tycheg/reasonr-deploy/.github/workflows/deploy.yml@v0.7.7
+    with:
+      deploy-ref: v0.7.7
+      environment: staging-k8s
+      gitops: ${{ vars.GITOPS }}
+      preview: pr-${{ github.event.number }}
+      stop: true
+    secrets:
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}
+      kubeconfig: ${{ secrets.KUBECONFIG }}

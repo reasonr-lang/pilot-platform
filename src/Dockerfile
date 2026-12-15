@@ -1,14 +1,16 @@
 # syntax=docker/dockerfile:1
 # Fareline platform image: the Fareline engine built from its manifest
 # (engine/components.yaml) by reasonr-build from the released framework
-# modules, and the UI build of pilot-ui (build context `ui`: its web/
-# directory at the pinned version, make deps). The model is not in the
+# modules, the UI build of pilot-ui (build context `ui`: its web/
+# directory at the pinned version, make deps) and the instructions of
+# pilot-docs the assistant links (build context `instructions`). The model is not in the
 # image: it is mounted as a volume. The build context is the platform
 # directory (engine*.yaml at its root); make images runs:
 #
-#   docker build --build-context ui=.deps/pilot-ui/web -f src/Dockerfile -t fareline-engine:0.7.6 .
+#   docker build --build-context ui=.deps/pilot-ui/web --build-context instructions=.deps/pilot-docs/instructions -f src/Dockerfile -t fareline-engine:0.7.6 .
 #   cd ../pilot-model && reasonr test && reasonr dev   # the model on this image (reasonr.yaml)
 FROM scratch AS ui
+FROM scratch AS instructions
 
 FROM golang:1.27.4 AS build
 ARG REASONR_BUILD=v0.7.6
@@ -25,6 +27,7 @@ RUN rm -rf node_modules dist && npm ci && npm run build
 FROM gcr.io/distroless/static-debian13
 COPY --from=build /fareline-engine /fareline-engine
 COPY --from=uibuild /ui/dist /ui
+COPY --from=instructions / /instructions
 COPY engine.yaml /etc/fareline/
 # Model debug environment: reasonr dev takes it from the image.
 COPY compose.dev.yaml /etc/reasonr/dev/compose.yaml

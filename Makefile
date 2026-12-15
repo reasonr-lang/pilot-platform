@@ -3,8 +3,10 @@ GO ?= go
 # and reasonrd: make tools) and the pilot parts the platform is built from,
 # by version: pilot-model at the tag MODEL (the model the configurations
 # are checked against) and pilot-ui at the tag UI (the UI build in the
-# image), checked out by make deps into .deps/. PILOT_MODEL and PILOT_UI —
-# checkouts of them — take others.
+# image) and pilot-docs at the tag DOCS (the instructions the assistant
+# links), checked out by make deps into .deps/. PILOT_MODEL, PILOT_UI and
+# PILOT_DOCS — checkouts of them — take others; MODEL_REPO, UI_REPO and
+# DOCS_REPO other repositories (a mirror on a local GitLab).
 # reasonr from reasonr-compiler at COMPILER, reasonrd from reasonr-dist at REASONR.
 COMPILER ?= v0.7.6
 REASONR ?= v0.7.6
@@ -14,20 +16,26 @@ AUTH ?= v0.7.6
 TENANT ?= default
 MODEL ?= v0.7.6
 UI ?= v0.7.6
+DOCS ?= v0.7.6
+MODEL_REPO ?= https://github.com/tycheg/pilot-model
+UI_REPO ?= https://github.com/tycheg/pilot-ui
+DOCS_REPO ?= https://github.com/tycheg/pilot-docs
 PILOT_MODEL ?= .deps/pilot-model
 PILOT_UI ?= .deps/pilot-ui
+PILOT_DOCS ?= .deps/pilot-docs
 # reasonr-deploy at DEPLOY: the environments' checker and renderer and the
 # Ansible collection reasonr.platform (plan 0042 of reasonr-compiler),
 # checked out by make deploy-deps into .deps/reasonr-deploy; DEPLOY_DIR — a
 # checkout of it — takes another. INTEGRATIONS: pilot-integrations' checkout
 # for its image.
-DEPLOY ?= v0.7.4
+DEPLOY ?= v0.7.6
 DEPLOY_DIR ?= .deps/reasonr-deploy
 INTEGRATIONS ?= ../pilot-integrations
 export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
+export PILOT_DOCS := $(abspath $(PILOT_DOCS))
 
-.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images
+.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s
 
 all: check
 
@@ -35,10 +43,13 @@ check: fmt-check vet lint test
 
 deps:
 	if [ "$(PILOT_MODEL)" = "$(CURDIR)/.deps/pilot-model" ]; then \
-	  rm -rf .deps/pilot-model && git clone -q --depth 1 --branch $(MODEL) https://github.com/tycheg/pilot-model .deps/pilot-model; \
+	  rm -rf .deps/pilot-model && git clone -q --depth 1 --branch $(MODEL) $(MODEL_REPO) .deps/pilot-model; \
 	fi
 	if [ "$(PILOT_UI)" = "$(CURDIR)/.deps/pilot-ui" ]; then \
-	  rm -rf .deps/pilot-ui && git clone -q --depth 1 --branch $(UI) https://github.com/tycheg/pilot-ui .deps/pilot-ui; \
+	  rm -rf .deps/pilot-ui && git clone -q --depth 1 --branch $(UI) $(UI_REPO) .deps/pilot-ui; \
+	fi
+	if [ "$(PILOT_DOCS)" = "$(CURDIR)/.deps/pilot-docs" ]; then \
+	  rm -rf .deps/pilot-docs && git clone -q --depth 1 --branch $(DOCS) $(DOCS_REPO) .deps/pilot-docs; \
 	fi
 	cd "$(PILOT_MODEL)" && reasonr mod download
 
@@ -51,6 +62,7 @@ tools:
 	$(GO) install github.com/tycheg/reasonr-dist/cmd/reasonrd@$(REASONR)
 	$(GO) install github.com/tycheg/reasonr-engine/cmd/reasonr-build@$(REASONR_BUILD)
 	$(GO) install github.com/tycheg/reasonr-auth/cmd/reasonr-auth@$(AUTH)
+	$(GO) install honnef.co/go/tools/cmd/staticcheck@2026.2.2
 
 # The Keycloak realm of the tenant TENANT from the pinned model
 # (deploy/keycloak/README.md): the riders' and drivers' apps sign in by
@@ -84,7 +96,7 @@ test-race:
 # The fareline-engine image: the engine from the released modules and the UI
 # build of pilot-ui.
 images:
-	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" -f src/Dockerfile -t fareline-engine:0.7.6 .
+	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" --build-context instructions="$(PILOT_DOCS)/instructions" -f src/Dockerfile -t fareline-engine:0.7.6 .
 
 # The environments (deploy/, plan 0042): each description checked against
 # the manifest and its engine.yaml.
@@ -126,4 +138,35 @@ staging-images:
 	mkdir -p $(@D)
 	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging/secrets/systems-secret)" \
 	  reasonr-auth realm --tenant default --title Fareline --engine http://app.fareline.test:8080 \
+	  --phone Rider,Driver --agents src > $(CURDIR)/$@
+
+# Staging in Kubernetes (deploy/environments/staging-k8s, the combination
+# C1): the engine's image with the model and its modules (loaded into the
+# kind cluster KIND), the secrets as Kubernetes Secrets, the environment
+# rendered into the GitOps repository GITOPS (a git repository Argo CD
+# reads at GITOPS_URL) and committed, then Argo CD's root Application.
+# Locally the cluster is kind with Argo CD; the apps reach it through
+# kubectl port-forward at localhost:8080 (the engine) and :8180 (Keycloak).
+KIND ?= c1
+GITOPS ?= .deploy/gitops
+GITOPS_URL ?= git://host.docker.internal/gitops
+staging-k8s: .deploy/staging-k8s/realms/default.json
+	img=$$($(DEPLOY_CMD) image staging-k8s | tail -1) && \
+	  if [ -n "$(KIND)" ]; then kind load docker-image $$img --name $(KIND); fi
+	$(DEPLOY_CMD) secrets --kubernetes staging-k8s | kubectl apply -f -
+	[ -d $(GITOPS)/.git ] || git init -q -b main $(GITOPS)
+	rm -rf $(GITOPS)/staging-k8s
+	$(DEPLOY_CMD) render -o $(abspath $(GITOPS))/staging-k8s --repo $(GITOPS_URL) --path staging-k8s staging-k8s
+	cd $(GITOPS) && git add -A && (git diff --cached --quiet || git commit -qm "staging-k8s from $$(git -C $(CURDIR) rev-parse --short HEAD)") && \
+	  if git remote | grep -q .; then git push -q; fi
+	kubectl apply -f $(GITOPS)/staging-k8s/argocd/root.yaml
+
+# The realm of staging-k8s: the apps sign in through Keycloak at
+# localhost:8180, the engine's phone provider at localhost:8080 for the
+# browser and at engine:8080 in the cluster.
+.deploy/staging-k8s/realms/default.json:
+	$(DEPLOY_CMD) secrets staging-k8s
+	mkdir -p $(@D)
+	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-k8s/secrets/systems-secret)" \
+	  reasonr-auth realm --tenant default --title Fareline --engine http://localhost:8080 --internal http://engine:8080 \
 	  --phone Rider,Driver --agents src > $(CURDIR)/$@
