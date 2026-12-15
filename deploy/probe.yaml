@@ -23,10 +23,12 @@ token:
 rate: 20
 requests:
   - {method: GET, path: /app/Rider}
-  - {method: GET, path: "/app/Rider/Riders.RiderAccount?"}
+  # The rider's own record read: an update that lost it fails the action.
+  - {method: GET, path: "/app/Rider/Riders.RiderAccount?", expect: '"riderId":"{me}"'}
   - {method: GET, path: "/app/Rider/Booking.RiderActivity?"}
   # The profile form of the account screen: node 13 of Riders.RiderAccount
   # (the screen's description, /app/Rider/screens/…): the rider is {me}.
   - method: POST
     path: /app/Rider/Riders.RiderAccount/13
     body: '{"target":"{me}","args":{"riderName":"Drill Rider","riderPhone":"+15125550123"}}'
+    expect: '"status":"accepted"'
