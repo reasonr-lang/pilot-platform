@@ -6,7 +6,9 @@
 #   limactl create --name c4a --vm-type vz --network lima:user-v2 --memory 2 template:debian-13   # vm1
 #   limactl create --name c4b --vm-type vz --network lima:user-v2 --memory 2 template:rocky-10     # vm2
 #   limactl create --name c4c --vm-type vz --network lima:user-v2 --memory 2 template:debian-13   # vm3
+#   limactl create --name c4d --vm-type vz --network lima:user-v2 --memory 2 template:rocky-10     # vm4
 hosts:
   vm1: {address: 192.168.104.3, jump: "127.0.0.1:49752", user: nikitamatsko, os: debian-13, key: ~/.lima/_config/user}
   vm2: {address: 192.168.104.4, jump: "127.0.0.1:49752", user: nikitamatsko, os: rocky-10, key: ~/.lima/_config/user}
   vm3: {address: 192.168.104.1, jump: "127.0.0.1:49752", user: nikitamatsko, os: debian-13, key: ~/.lima/_config/user}
+  vm4: {address: 192.168.104.5, jump: "127.0.0.1:49752", user: nikitamatsko, os: rocky-10, key: ~/.lima/_config/user}
