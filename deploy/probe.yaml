@@ -1,0 +1,34 @@
+# The probe of an update's downtime (compiler plan 0046, Z0): what a rider
+# does in the Rider app — the app, the profile, the activity read, the
+# profile saved — at rate actions a second, repeated as the apps repeat
+# (a lost connection, 502–504), while an update is applied:
+#
+#   PROBE_PASSWORD=… reasonr-deploy probe -C . --duration 10m &   # the load
+#   …the update…; kill -INT %1                                     # the report
+#
+# The person is the environment's test rider: a Keycloak user of a public
+# client with the password grant (the backups' drill signs it up), its
+# password in PROBE_PASSWORD. The addresses are staging-k8s's (localhost:
+# the apps' port-forward, which reaches one process only); --url and --sso
+# reach the environment another way, from inside the cluster.
+url: http://localhost:8080
+token:
+  url: http://localhost:8180/realms/default/protocol/openid-connect/token
+  client: drill
+  user: drill-rider
+  passwordEnv: PROBE_PASSWORD
+  # People sign in during the update too: a sign-in every 5 s shows the
+  # identity provider's stop.
+  renew: 5s
+rate: 20
+requests:
+  - {method: GET, path: /app/Rider}
+  # The rider's own record read: an update that lost it fails the action.
+  - {method: GET, path: "/app/Rider/Riders.RiderAccount?", expect: '"riderId":"{me}"'}
+  - {method: GET, path: "/app/Rider/Booking.RiderActivity?"}
+  # The profile form of the account screen: node 13 of Riders.RiderAccount
+  # (the screen's description, /app/Rider/screens/…): the rider is {me}.
+  - method: POST
+    path: /app/Rider/Riders.RiderAccount/13
+    body: '{"target":"{me}","args":{"riderName":"Drill Rider","riderPhone":"+15125550123"}}'
+    expect: '"status":"accepted"'

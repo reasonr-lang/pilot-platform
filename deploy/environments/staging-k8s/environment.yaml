@@ -4,11 +4,14 @@
 deploy: kubernetes
 artifact: {image: "fareline-engine:0.7.7", model: .deps/pilot-model/src}
 engine:
+  # A migration whose locks would make writes wait on a table of more rows
+  # stops the release before it runs (compiler plan 0046): split the change.
+  migration: {refuseRows: 100000}
   config: engine.yaml
   roles: {api: 2, "timers,dispatch": 1}
   env:
-    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
-    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit"
+    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr?target_session_attrs=read-write"
+    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit?target_session_attrs=read-write"
     REASONR_INTEGRATIONS_KEY: "${secrets.integrations-key}"
     REASONR_SESSION_KEY: "${secrets.session-key}"
     VAULT_TOKEN: "${secrets.vault-token}"
@@ -16,10 +19,12 @@ engine:
     TWILIO_TOKEN: "${secrets.twilio-token}"
     REASONR_S3_ACCESS_KEY: "${secrets.s3-access-key}"
     REASONR_S3_SECRET_KEY: "${secrets.s3-secret-key}"
+# Every dependency in several instances (compiler plan 0046): no single
+# point of failure, so no update stops the environment.
 dependencies:
-  postgres: {placement: kubernetes, version: "19"}
-  vault: {placement: kubernetes, version: "2.2"}
-  keycloak: {placement: kubernetes, version: "26.5", realms: [.deploy/staging-k8s/realms/default.json]}
-  s3: {placement: kubernetes, version: "1.0.7", server: rustfs}
+  postgres: {placement: kubernetes, version: "19", instances: 2, cluster: postgres-19}
+  vault: {placement: kubernetes, version: "2.2", instances: 3}
+  keycloak: {placement: kubernetes, version: "26.5", instances: 2, realms: [.deploy/staging-k8s/realms/default.json]}
+  s3: {placement: kubernetes, version: "1.0.6", server: rustfs, instances: 3}
 # Locally the apps reach kind through kubectl port-forward.
 domains: {app: http://localhost:8080, sso: http://localhost:8180}

@@ -1,15 +1,20 @@
 # Staging in the reference combination C4: everything as Linux services on
-# three virtual machines, highly available (Patroni, Vault's raft, Keycloak
+# four virtual machines, highly available (Patroni, Vault's raft, Keycloak
 # on two). The engine from the archive as systemd units per role; the
-# PostgreSQL cluster by autobase (Patroni on the two Debian hosts, since its
-# replicas are physical copies; etcd on all three). Rendered from stage P5
-# of plan 0042:
+# PostgreSQL cluster by autobase (Patroni on two Rocky Linux hosts, one
+# distribution since its replicas are physical copies; etcd on three). It
+# moved from 18 on vm1 and vm3 to 19 on vm2 and vm4 by a cluster beside
+# under load (compiler plan 0046), so its etcd stays where it was. Rendered
+# from stage P5 of plan 0042:
 #
 #   make staging-vms   # the archive, the realm, the secrets, then Ansible
 deploy: systemd
 # The archive is the engine's image's filesystem (make archive).
 artifact: {archive: .deploy/images/fareline-app-0.7.7-linux-arm64.tar.gz, entrypoint: /fareline-engine, model: .deps/pilot-model/src}
 engine:
+  # A migration whose locks would make writes wait on a table of more rows
+  # stops the release before it runs (compiler plan 0046): split the change.
+  migration: {refuseRows: 100000}
   config: ../staging/engine.yaml
   hosts: [vm1, vm2]
   env:
@@ -23,8 +28,12 @@ engine:
     REASONR_S3_ACCESS_KEY: "${secrets.s3-access-key}"
     REASONR_S3_SECRET_KEY: "${secrets.s3-secret-key}"
 dependencies:
-  postgres: {placement: systemd, version: "19", hosts: [vm1, vm3]}
+  postgres: {placement: systemd, version: "19", hosts: [vm2, vm4], cluster: postgres-19, etcd: [vm1, vm3, vm2]}
   vault: {placement: systemd, version: "2.2", hosts: [vm1, vm2, vm3]}
   keycloak: {placement: systemd, version: "26.5", hosts: [vm2, vm3], realms: [.deploy/staging-vms/realms/default.json]}
   s3: {placement: systemd, version: "1.0.7", server: rustfs, hosts: [vm1, vm2, vm3]}
+# HAProxy before the engine's api role on both engine hosts, keepalived's
+# floating address over them: a rolling update takes one process out at a
+# time (compiler plan 0046).
+balancer: {placement: systemd, version: "3.0", hosts: [vm1, vm2], address: 192.168.104.100}
 domains: {app: http://app.fareline.test:8080, sso: http://sso.fareline.test:8180}

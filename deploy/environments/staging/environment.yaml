@@ -10,7 +10,11 @@ artifact:
   model: .deps/pilot-model/src
   files: [.deploy/images/fareline-engine.tar, .deploy/images/fareline-integrations.tar]
 engine:
+  # A migration whose locks would make writes wait on a table of more rows
+  # stops the release before it runs (compiler plan 0046): split the change.
+  migration: {refuseRows: 100000}
   hosts: [vm1]
+  roles: {api: 2, "timers,dispatch": 1}
   env:
     REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
     REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit"
@@ -21,12 +25,15 @@ engine:
     TWILIO_TOKEN: "${secrets.twilio-token}"
     REASONR_S3_ACCESS_KEY: "${secrets.s3-access-key}"
     REASONR_S3_SECRET_KEY: "${secrets.s3-secret-key}"
+# Every dependency in several instances behind its proxy (compiler plan
+# 0046): no part of the host's is a single point of failure, so no update
+# stops the environment (the host itself remains one).
 dependencies:
-  postgres: {placement: compose, version: "19", hosts: [vm1]}
-  vault: {placement: compose, version: "2.2", hosts: [vm1]}
-  keycloak: {placement: compose, version: "26.5", hosts: [vm1], realms: [.deploy/staging/realms/default.json]}
+  postgres: {placement: compose, version: "19", hosts: [vm1], instances: 2}
+  vault: {placement: compose, version: "2.2", hosts: [vm1], instances: 3}
+  keycloak: {placement: compose, version: "26.5", hosts: [vm1], instances: 2, realms: [.deploy/staging/realms/default.json]}
   # The uploaded files: the drivers' documents (plan 0042, P2)
-  s3: {placement: compose, version: "1.0.7", server: rustfs, hosts: [vm1]}
+  s3: {placement: compose, version: "1.0.7", server: rustfs, hosts: [vm1], instances: 3}
 services:
   stripe-mock: {image: "stripe/stripe-mock:latest", port: 12111}
   fareline-integrations:
@@ -36,6 +43,11 @@ services:
     env:
       REASONR_SYSTEMS_SECRET: "${secrets.systems-secret}"
       STRIPE_SECRET_KEY: sk_test_123
+# HAProxy before the api role's two instances in the same host: the
+# engine's update stops nothing (compiler plan 0046). Without instances
+# and the balancer, the simple layout: each part in one, its update a
+# stop of seconds.
+balancer: {placement: compose, version: "3.0", hosts: [vm1]}
 domains:
   app: http://app.fareline.test:8080
   sso: http://sso.fareline.test:8180
