@@ -10,8 +10,8 @@ engine:
   config: engine.yaml
   roles: {api: 2, "timers,dispatch": 1}
   env:
-    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr"
-    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit"
+    REASONR_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/reasonr?target_session_attrs=read-write"
+    REASONR_AUDIT_DSN: "postgres://reasonr:${secrets.postgres-password}@${connections.postgres}/audit?target_session_attrs=read-write"
     REASONR_INTEGRATIONS_KEY: "${secrets.integrations-key}"
     REASONR_SESSION_KEY: "${secrets.session-key}"
     VAULT_TOKEN: "${secrets.vault-token}"
