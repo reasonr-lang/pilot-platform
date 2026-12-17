@@ -2,7 +2,7 @@
 # operators (CloudNativePG, the Keycloak and Vault operators), applied by
 # Argo CD; locally on kind. Rendered from stage P4 of plan 0042.
 deploy: kubernetes
-artifact: {image: "fareline-engine:0.7.8", model: .deps/pilot-model/src}
+artifact: {image: "fareline-engine:0.7.9", model: .deps/pilot-model/src}
 engine:
   # A migration whose locks would make writes wait on a table of more rows
   # stops the release before it runs (compiler plan 0046): split the change.

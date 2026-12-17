@@ -8,15 +8,15 @@ GO ?= go
 # PILOT_DOCS — checkouts of them — take others; MODEL_REPO, UI_REPO and
 # DOCS_REPO other repositories (a mirror on a local GitLab).
 # reasonr from reasonr-compiler at COMPILER, reasonrd from reasonr-dist at REASONR.
-COMPILER ?= v0.7.8
-REASONR ?= v0.7.8
-REASONR_BUILD ?= v0.7.8
+COMPILER ?= v0.7.9
+REASONR ?= v0.7.9
+REASONR_BUILD ?= v0.7.9
 # reasonr-auth: the realm of a tenant from the model (deploy/keycloak).
-AUTH ?= v0.7.8
+AUTH ?= v0.7.9
 TENANT ?= default
-MODEL ?= v0.7.8
-UI ?= v0.7.8
-DOCS ?= v0.7.8
+MODEL ?= v0.7.9
+UI ?= v0.7.9
+DOCS ?= v0.7.9
 MODEL_REPO ?= https://github.com/tycheg/pilot-model
 UI_REPO ?= https://github.com/tycheg/pilot-ui
 DOCS_REPO ?= https://github.com/tycheg/pilot-docs
@@ -28,7 +28,7 @@ PILOT_DOCS ?= .deps/pilot-docs
 # checked out by make deploy-deps into .deps/reasonr-deploy; DEPLOY_DIR — a
 # checkout of it — takes another. INTEGRATIONS: pilot-integrations' checkout
 # for its image.
-DEPLOY ?= v0.7.8
+DEPLOY ?= v0.7.9
 DEPLOY_DIR ?= .deps/reasonr-deploy
 INTEGRATIONS ?= ../pilot-integrations
 export PILOT_MODEL := $(abspath $(PILOT_MODEL))
@@ -96,7 +96,7 @@ test-race:
 # The fareline-engine image: the engine from the released modules and the UI
 # build of pilot-ui.
 images:
-	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" --build-context instructions="$(PILOT_DOCS)/instructions" -f src/Dockerfile -t fareline-engine:0.7.8 .
+	docker build --build-arg REASONR_BUILD=$(REASONR_BUILD) --build-context ui="$(PILOT_UI)/web" --build-context instructions="$(PILOT_DOCS)/instructions" -f src/Dockerfile -t fareline-engine:0.7.9 .
 
 # The environments (deploy/, plan 0042): each description checked against
 # the manifest and its engine.yaml.
@@ -130,8 +130,8 @@ staging-drift:
 
 staging-images:
 	mkdir -p .deploy/images
-	docker save -o .deploy/images/fareline-engine.tar fareline-engine:0.7.8
-	docker save -o .deploy/images/fareline-integrations.tar fareline-integrations:0.7.8
+	docker save -o .deploy/images/fareline-engine.tar fareline-engine:0.7.9
+	docker save -o .deploy/images/fareline-integrations.tar fareline-integrations:0.7.9
 
 .deploy/staging/realms/default.json:
 	$(DEPLOY_CMD) secrets staging
@@ -213,10 +213,10 @@ staging-hybrid-tunnels:
 # The release's archive for Linux services (staging-vms, the combination C4):
 # the engine's image's filesystem — the engine, the interface's build, the
 # instructions — which each role's unit runs in (RootDirectory).
-ARCHIVE_IMAGE ?= fareline-engine:0.7.8
+ARCHIVE_IMAGE ?= fareline-engine:0.7.9
 archive:
 	mkdir -p .deploy/images
-	id=$$(docker create $(ARCHIVE_IMAGE)) && docker export $$id | gzip > .deploy/images/fareline-app-0.7.8-linux-arm64.tar.gz; docker rm $$id >/dev/null
+	id=$$(docker create $(ARCHIVE_IMAGE)) && docker export $$id | gzip > .deploy/images/fareline-app-0.7.9-linux-arm64.tar.gz; docker rm $$id >/dev/null
 
 # Staging as Linux services on three virtual machines (C4): Debian 13 and
 # Rocky Linux 10 (inventory.yaml), PostgreSQL by autobase's Patroni, Vault's
