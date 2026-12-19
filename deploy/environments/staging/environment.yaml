@@ -34,12 +34,16 @@ dependencies:
   keycloak: {placement: compose, version: "26.5", hosts: [vm1], instances: 2, realms: [.deploy/staging/realms/default.json]}
   # The uploaded files: the drivers' documents (plan 0042, P2)
   s3: {placement: compose, version: "1.0.7", server: rustfs, hosts: [vm1], instances: 3}
+  # Prometheus, Alertmanager, Grafana, OpenSearch and the OpenTelemetry
+  # collector, with the rules and the dashboards made from the model (make
+  # monitoring, compiler plan 0048)
+  monitoring: {placement: compose, version: "1", hosts: [vm1], rules: .deploy/monitoring/rules.yaml, dashboards: .deploy/monitoring/dashboards}
 services:
   stripe-mock: {image: "stripe/stripe-mock:latest", port: 12111}
   fareline-integrations:
     image: fareline-integrations:0.7.10
     port: 8090
-    args: [--engine, "http://engine-api:8080", --stripe, "http://stripe-mock:12111", --stripe-mock=true, --keycloak, "http://sso.fareline.test:8180"]
+    args: [--engine, "http://engine:8080", --stripe, "http://stripe-mock:12111", --stripe-mock=true, --keycloak, "http://sso.fareline.test:8180"]
     env:
       REASONR_SYSTEMS_SECRET: "${secrets.systems-secret}"
       STRIPE_SECRET_KEY: sk_test_123
