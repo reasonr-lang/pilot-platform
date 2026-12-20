@@ -7,13 +7,13 @@
 
 module: example.com/fareline/build
 binary: fareline-engine
-engine: github.com/tycheg/reasonr-engine v0.7.10
-port: github.com/tycheg/reasonr-engine/port v0.7.10
+engine: github.com/tycheg/reasonr-engine v0.7.11
+port: github.com/tycheg/reasonr-engine/port v0.7.11
 plugins:
-  - github.com/tycheg/reasonr-stateless/src v0.7.10
-  - github.com/tycheg/reasonr-postgres/src v0.7.10
-  - github.com/tycheg/reasonr-vault/src v0.7.10
-  - github.com/tycheg/pilot-geo/native v0.7.10
+  - github.com/tycheg/reasonr-stateless/src v0.7.11
+  - github.com/tycheg/reasonr-postgres/src v0.7.11
+  - github.com/tycheg/reasonr-vault/src v0.7.11
+  - github.com/tycheg/pilot-geo/native v0.7.11
   - example.com/fareline/engine/webhook v0.0.0
 replace:
   example.com/fareline/engine: .
