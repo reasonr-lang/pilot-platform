@@ -38,6 +38,9 @@ dependencies:
   # collector, with the rules and the dashboards made from the model (make
   # monitoring, compiler plan 0048)
   monitoring: {placement: compose, version: "1", hosts: [vm1], rules: .deploy/monitoring/rules.yaml, dashboards: .deploy/monitoring/dashboards}
+  # Presidio's analyzer: the assistant's and the agents' free text scanned
+  # for personal data inside staging (compiler plan 0054)
+  presidio: {placement: compose, version: "2.2", hosts: [vm1]}
 services:
   stripe-mock: {image: "stripe/stripe-mock:latest", port: 12111}
   fareline-integrations:

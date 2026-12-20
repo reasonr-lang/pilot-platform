@@ -77,6 +77,14 @@ impersonation:
 tenants:
   default: {}
 
+# What goes to external models — the apps' assistant's prompts, the
+# agents' tool results over MCP — masked (compiler plan 0054): the
+# sensitive values and the free text's personal data Presidio's analyzer
+# finds become placeholders, given back in the answers.
+egress:
+  mode: mask
+  recognizer: { type: presidio, url: "http://presidio:3000", languages: [en] }
+
 crypto:
   kms: { type: vault, address: "http://vault:8200", key: reasonr, token_env: VAULT_TOKEN }
   forget_log: audit
