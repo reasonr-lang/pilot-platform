@@ -142,6 +142,7 @@ staging-images:
 	docker save -o .deploy/images/fareline-engine.tar fareline-engine:0.7.10
 	docker save -o .deploy/images/fareline-integrations.tar fareline-integrations:0.7.10
 	docker save -o .deploy/images/fareline-osrm.tar fareline-osrm:0.7.10
+	docker save -o .deploy/images/fareline-photon.tar fareline-photon:0.7.10
 
 .deploy/staging/realms/default.json:
 	$(DEPLOY_CMD) secrets staging
