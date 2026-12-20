@@ -14,7 +14,9 @@ artifact: {archive: .deploy/images/fareline-app-0.7.10-linux-arm64.tar.gz, entry
 engine:
   # A migration whose locks would make writes wait on a table of more rows
   # stops the release before it runs (compiler plan 0046): split the change.
-  migration: {refuseRows: 100000}
+  # 0.7.11: people's names become @sensitive (E1109) — one release with
+  # the engine stopped for its migration.
+  migration: {refuseRows: 100000, stopped: true}
   config: ../staging/engine.yaml
   hosts: [vm1, vm2]
   env:
@@ -32,6 +34,11 @@ dependencies:
   vault: {placement: systemd, version: "2.2", hosts: [vm1, vm2, vm3]}
   keycloak: {placement: systemd, version: "26.5", hosts: [vm2, vm3], realms: [.deploy/staging-vms/realms/default.json]}
   s3: {placement: systemd, version: "1.0.7", server: rustfs, hosts: [vm1, vm2, vm3]}
+  # Presidio's analyzer for the egress guard (compiler plan 0054).
+  presidio: {placement: systemd, version: "2.2", hosts: [vm4]}
+  # Prometheus, Alertmanager, Grafana, OpenSearch with its dashboards and the
+  # OpenTelemetry collector as Linux services on vm4 (compiler plan 0048, C4).
+  monitoring: {placement: systemd, version: "1", hosts: [vm4], rules: .deploy/monitoring/rules.yaml, dashboards: .deploy/monitoring/dashboards}
 # HAProxy before the engine's api role on both engine hosts, keepalived's
 # floating address over them: a rolling update takes one process out at a
 # time (compiler plan 0046).

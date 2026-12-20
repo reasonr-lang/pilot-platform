@@ -83,7 +83,7 @@ tenants:
 # finds become placeholders, given back in the answers.
 egress:
   mode: mask
-  recognizer: { type: presidio, url: "http://presidio:3000", languages: [en] }
+  recognizer: { type: presidio, url: "http://presidio:5002", languages: [en] }
 
 crypto:
   kms: { type: vault, address: "http://vault:8200", key: reasonr, token_env: VAULT_TOKEN }
