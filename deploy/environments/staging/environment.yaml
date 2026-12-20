@@ -8,7 +8,7 @@ deploy: compose
 artifact:
   image: fareline-engine:0.7.10
   model: .deps/pilot-model/src
-  files: [.deploy/images/fareline-engine.tar, .deploy/images/fareline-integrations.tar]
+  files: [.deploy/images/fareline-engine.tar, .deploy/images/fareline-integrations.tar, .deploy/images/fareline-osrm.tar, .deploy/images/fareline-photon.tar]
 engine:
   # A migration whose locks would make writes wait on a table of more rows
   # stops the release before it runs (compiler plan 0046): split the change.
@@ -43,10 +43,16 @@ dependencies:
   presidio: {placement: compose, version: "2.2", hosts: [vm1]}
 services:
   stripe-mock: {image: "stripe/stripe-mock:latest", port: 12111}
+  # The routes by road on OSRM with the metro area's graph baked in
+  # (pilot-integrations' fareline-osrm): the fares, the robot's choices.
+  fareline-osrm: {image: "fareline-osrm:0.7.10", port: 5000}
+  # The address search on Photon with the index of Texas baked in
+  # (pilot-integrations' fareline-photon): pickups and drop-offs by name.
+  fareline-photon: {image: "fareline-photon:0.7.10", port: 2322}
   fareline-integrations:
     image: fareline-integrations:0.7.10
     port: 8090
-    args: [--engine, "http://engine:8080", --stripe, "http://stripe-mock:12111", --stripe-mock=true, --keycloak, "http://sso.fareline.test:8180"]
+    args: [--engine, "http://engine:8080", --osrm, "http://fareline-osrm:5000", --photon, "http://fareline-photon:2322", --stripe, "http://stripe-mock:12111", --stripe-mock=true, --keycloak, "http://sso.fareline.test:8180"]
     env:
       REASONR_SYSTEMS_SECRET: "${secrets.systems-secret}"
       STRIPE_SECRET_KEY: sk_test_123
