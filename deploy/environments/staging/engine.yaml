@@ -43,6 +43,13 @@ ingress:
       # The apps count their screens, their times to the first data and
       # their failures (compiler plan 0048): the monitoring's Screens panels.
       receipts: true
+      # The brands (compiler plan 0053, U3): Fareline's for every tenant's
+      # apps unless tenants.<t>.theme names another, as a taxi company
+      # running the apps under its own name will.
+      theme: fareline
+      themes:
+        fareline: { primary: "#2f6fed", radius: 8, font: Inter }
+        lonestar: { primary: "#b3261e", background: "#faf6f0", radius: 2, font: Georgia, dark: { primary: "#c62f27" } }
       # The engine keeps people's sessions (reasonr-auth plan 0035): staff on
       # Keycloak's pages, riders and drivers by phone on the apps' own screens.
       auth:
