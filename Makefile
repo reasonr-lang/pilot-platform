@@ -35,7 +35,7 @@ export PILOT_MODEL := $(abspath $(PILOT_MODEL))
 export PILOT_UI := $(abspath $(PILOT_UI))
 export PILOT_DOCS := $(abspath $(PILOT_DOCS))
 
-.PHONY: all check deps ui tools fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s staging-hybrid staging-hybrid-tunnels archive staging-vms
+.PHONY: all check deps ui tools monitoring fmt-check vet lint test test-race images realm deploy-deps deploy-check staging staging-drift staging-images staging-k8s staging-hybrid staging-hybrid-tunnels archive staging-vms
 
 all: check
 
@@ -100,6 +100,7 @@ images:
 
 # The environments (deploy/, plan 0042): each description checked against
 # the manifest and its engine.yaml.
+REASONRD ?= reasonrd
 DEPLOY_CMD = go run -C "$(DEPLOY_DIR)" ./cmd/reasonr-deploy -C "$(CURDIR)"
 
 deploy-deps:
@@ -115,7 +116,15 @@ deploy-check:
 # staging's addresses, the secrets made, then the collection's playbook.
 # The host is in inventory.yaml (locally the Lima virtual machine c3); the
 # names app.fareline.test and sso.fareline.test point at it.
-staging: staging-images .deploy/staging/realms/default.json
+# The monitoring's rules and dashboards from the pinned model (compiler
+# plan 0048): the percentiles, the alerts of the calls' objectives and of
+# staging's defaults, a dashboard per bounded context.
+monitoring:
+	mkdir -p .deploy/monitoring
+	cd "$(PILOT_MODEL)" && $(REASONRD) telemetry rules --model src --config "$(CURDIR)/deploy/environments/staging/engine.yaml" > "$(CURDIR)/.deploy/monitoring/rules.yaml"
+	cd "$(PILOT_MODEL)" && $(REASONRD) telemetry dashboards --model src --config "$(CURDIR)/deploy/environments/staging/engine.yaml" --out "$(CURDIR)/.deploy/monitoring/dashboards"
+
+staging: staging-images .deploy/staging/realms/default.json monitoring
 	$(DEPLOY_CMD) secrets staging
 	$(DEPLOY_CMD) render staging
 	ANSIBLE_COLLECTIONS_PATH="$(abspath $(DEPLOY_DIR))/ansible" ANSIBLE_HOST_KEY_CHECKING=False \
