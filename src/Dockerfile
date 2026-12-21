@@ -14,7 +14,7 @@ FROM scratch AS instructions
 
 FROM golang:1.27.4 AS build
 ARG REASONR_BUILD=v0.7.11
-RUN go install github.com/tycheg/reasonr-engine/cmd/reasonr-build@${REASONR_BUILD}
+RUN go install github.com/reasonr-lang/reasonr-engine/cmd/reasonr-build@${REASONR_BUILD}
 WORKDIR /src/engine
 COPY src/engine/ ./
 RUN CGO_ENABLED=0 reasonr-build -f components.yaml -o /fareline-engine
