@@ -35,7 +35,7 @@ dependencies:
   keycloak: {placement: systemd, version: "26.5", hosts: [vm2, vm3], realms: [.deploy/staging-vms/realms/default.json]}
   s3: {placement: systemd, version: "1.0.7", server: rustfs, hosts: [vm1, vm2, vm3]}
   # Presidio's analyzer for the egress guard (compiler plan 0054).
-  presidio: {placement: systemd, version: "2.2", hosts: [vm4]}
+  presidio: {placement: systemd, version: "2.2.362", hosts: [vm4]}
   # Prometheus, Alertmanager, Grafana, OpenSearch with its dashboards and the
   # OpenTelemetry collector as Linux services on vm4 (compiler plan 0048, C4).
   monitoring: {placement: systemd, version: "1", hosts: [vm4], rules: .deploy/monitoring/rules.yaml, dashboards: .deploy/monitoring/dashboards}
