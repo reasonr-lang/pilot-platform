@@ -36,7 +36,7 @@ ingress:
       model: claude-sonnet-5-5
       keyEnv: ANTHROPIC_API_KEY
       instructions: /instructions
-      instructionsURL: https://github.com/tycheg/pilot-docs/blob/main/instructions
+      instructionsURL: https://github.com/reasonr-lang/pilot-docs/blob/main/instructions
       monthlyTokens: 2000000
     ui:
       dir: /ui

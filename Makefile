@@ -17,9 +17,9 @@ TENANT ?= default
 MODEL ?= v0.7.11
 UI ?= v0.7.11
 DOCS ?= v0.7.11
-MODEL_REPO ?= https://github.com/tycheg/pilot-model
-UI_REPO ?= https://github.com/tycheg/pilot-ui
-DOCS_REPO ?= https://github.com/tycheg/pilot-docs
+MODEL_REPO ?= https://github.com/reasonr-lang/pilot-model
+UI_REPO ?= https://github.com/reasonr-lang/pilot-ui
+DOCS_REPO ?= https://github.com/reasonr-lang/pilot-docs
 PILOT_MODEL ?= .deps/pilot-model
 PILOT_UI ?= .deps/pilot-ui
 PILOT_DOCS ?= .deps/pilot-docs
@@ -58,10 +58,10 @@ ui:
 	cd "$(PILOT_UI)/web" && npm ci --no-audit --no-fund && npm run build
 
 tools:
-	$(GO) install github.com/tycheg/reasonr-compiler/cmd/reasonr@$(COMPILER)
-	$(GO) install github.com/tycheg/reasonr-dist/cmd/reasonrd@$(REASONR)
-	$(GO) install github.com/tycheg/reasonr-engine/cmd/reasonr-build@$(REASONR_BUILD)
-	$(GO) install github.com/tycheg/reasonr-auth/cmd/reasonr-auth@$(AUTH)
+	$(GO) install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@$(COMPILER)
+	$(GO) install github.com/reasonr-lang/reasonr-dist/cmd/reasonrd@$(REASONR)
+	$(GO) install github.com/reasonr-lang/reasonr-engine/cmd/reasonr-build@$(REASONR_BUILD)
+	$(GO) install github.com/reasonr-lang/reasonr-auth/cmd/reasonr-auth@$(AUTH)
 	$(GO) install honnef.co/go/tools/cmd/staticcheck@2026.2.2
 
 # The Keycloak realm of the tenant TENANT from the pinned model
@@ -105,7 +105,7 @@ DEPLOY_CMD = go run -C "$(DEPLOY_DIR)" ./cmd/reasonr-deploy -C "$(CURDIR)"
 
 deploy-deps:
 	if [ "$(DEPLOY_DIR)" = ".deps/reasonr-deploy" ]; then \
-	  rm -rf .deps/reasonr-deploy && git clone -q --depth 1 --branch $(DEPLOY) https://github.com/tycheg/reasonr-deploy .deps/reasonr-deploy; \
+	  rm -rf .deps/reasonr-deploy && git clone -q --depth 1 --branch $(DEPLOY) https://github.com/reasonr-lang/reasonr-deploy .deps/reasonr-deploy; \
 	fi
 
 deploy-check:

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Purpose** | The plan of the pilot: rewriting a real application in ReasonR. The framework roadmap is in the [compiler](https://github.com/tycheg/reasonr-compiler/blob/main/docs/roadmap.md); the items here keep their framework numbers |
+| **Purpose** | The plan of the pilot: rewriting a real application in ReasonR. The framework roadmap is in the [compiler](https://github.com/reasonr-lang/reasonr-compiler/blob/main/docs/roadmap.md); the items here keep their framework numbers |
 | **Updated** | 2026-12-12 |
 
 The pilot repositories (`pilot-model`, `pilot-integrations`, `pilot-ui`, `pilot-platform`) start as the taxi example split by access and work end to end from day one; the pilot replaces the model.

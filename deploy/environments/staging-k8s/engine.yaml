@@ -75,4 +75,6 @@ crypto:
 
 telemetry:
   logs: { format: json, level: info }
-  metrics: { type: prometheus, listen: ":9100" }
+  # No metrics here: this environment deploys no monitoring to read them
+  # (reasonr-deploy check asks for it); its variant with the monitoring
+  # serves them.

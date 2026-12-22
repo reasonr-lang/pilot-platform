@@ -40,7 +40,7 @@ dependencies:
   monitoring: {placement: compose, version: "1", hosts: [vm1], rules: .deploy/monitoring/rules.yaml, dashboards: .deploy/monitoring/dashboards}
   # Presidio's analyzer: the assistant's and the agents' free text scanned
   # for personal data inside staging (compiler plan 0054)
-  presidio: {placement: compose, version: "2.2", hosts: [vm1]}
+  presidio: {placement: compose, version: "2.2.362", hosts: [vm1]}
 services:
   stripe-mock: {image: "stripe/stripe-mock:latest", port: 12111}
   # The routes by road on OSRM with the metro area's graph baked in

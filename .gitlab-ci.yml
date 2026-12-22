@@ -1,5 +1,5 @@
 # The platform's pipelines on GitLab (plan 0042 §5): the same as on GitHub,
-# from the instance's mirror of reasonr-deploy (tycheg/reasonr-deploy): the
+# from the instance's mirror of reasonr-deploy (reasonr-lang/reasonr-deploy): the
 # checks; staging-k8s deployed from main and a preview per merge request.
 # The project's CI/CD variables: GITOPS_URL (the GitOps repository, https),
 # GITOPS_TOKEN, GITOPS_REPO (the URL Argo CD reads it at), and for the
@@ -8,13 +8,13 @@
 stages: [test, deploy]
 
 include:
-  - component: $CI_SERVER_FQDN/tycheg/reasonr-deploy/platform@v0.7.11
+  - component: $CI_SERVER_FQDN/reasonr-lang/reasonr-deploy/platform@v0.7.11
     inputs:
-      deploy-repo: $CI_SERVER_URL/tycheg/reasonr-deploy.git
+      deploy-repo: $CI_SERVER_URL/reasonr-lang/reasonr-deploy.git
       deploy-ref: v0.7.11
       targets: ui fmt-check vet lint test
-  - component: $CI_SERVER_FQDN/tycheg/reasonr-deploy/deploy@v0.7.11
+  - component: $CI_SERVER_FQDN/reasonr-lang/reasonr-deploy/deploy@v0.7.11
     inputs:
-      deploy-repo: $CI_SERVER_URL/tycheg/reasonr-deploy.git
+      deploy-repo: $CI_SERVER_URL/reasonr-lang/reasonr-deploy.git
       deploy-ref: v0.7.11
       environment: staging-k8s
