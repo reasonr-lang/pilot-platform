@@ -8,6 +8,8 @@ stores:
   audit: { type: postgres, dsn_env: REASONR_AUDIT_DSN }
 
 state: main
+# The rows of the reports over events (Reporting's searches of aggregates).
+analytics: main
 projections:
   default: main
 events: audit

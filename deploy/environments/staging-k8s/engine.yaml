@@ -12,6 +12,8 @@ stores:
   audit: { type: postgres, dsn_env: REASONR_AUDIT_DSN }
 
 state: main
+# The rows of the reports over events (Reporting's searches of aggregates).
+analytics: main
 # The uploaded files (the drivers' documents) in RustFS's bucket, which
 # the engine makes (plan 0042, P2).
 files: { type: s3, endpoint: "http://s3:9000", bucket: files }

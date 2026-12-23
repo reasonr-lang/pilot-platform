@@ -50,7 +50,7 @@ func TestLiveBoard(t *testing.T) {
 		stores = strings.TrimRight(string(data), "\n") + "\n"
 	} else if dsn := os.Getenv("REASONR_TEST_POSTGRES"); dsn != "" {
 		t.Setenv("REASONR_DSN", pgSchema(t, dsn))
-		stores = "engine: stateless\nstores:\n  main: { type: postgres, dsn_env: REASONR_DSN, tenancy: rls }\n"
+		stores = "engine: stateless\nstores:\n  main: { type: postgres, dsn_env: REASONR_DSN, tenancy: rls }\nanalytics: main\n"
 	}
 	cfg := filepath.Join(dir, "engine.live.yaml")
 	if err := os.WriteFile(cfg, []byte(stores+fmt.Sprintf("state: main\ningress:\n  - { type: http, listen: %q }\n", addr)), 0o644); err != nil {
