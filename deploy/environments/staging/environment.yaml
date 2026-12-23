@@ -6,7 +6,7 @@
 #   make staging          # the images, the realm, the secrets, then Ansible
 deploy: compose
 artifact:
-  image: fareline-engine:0.8.0
+  image: fareline-engine:0.8.1
   model: .deps/pilot-model/src
   files: [.deploy/images/fareline-engine.tar, .deploy/images/fareline-integrations.tar, .deploy/images/fareline-osrm.tar, .deploy/images/fareline-photon.tar]
 engine:
@@ -50,7 +50,7 @@ services:
   # (pilot-integrations' fareline-photon): pickups and drop-offs by name.
   fareline-photon: {image: "fareline-photon:0.7.10", port: 2322}
   fareline-integrations:
-    image: fareline-integrations:0.8.0
+    image: fareline-integrations:0.8.1
     port: 8090
     args: [--engine, "http://engine:8080", --osrm, "http://fareline-osrm:5000", --photon, "http://fareline-photon:2322", --stripe, "http://stripe-mock:12111", --stripe-mock=true, --keycloak, "http://sso.fareline.test:8180"]
     env:

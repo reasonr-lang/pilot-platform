@@ -7,7 +7,7 @@
 #
 #   make staging-hybrid
 deploy: kubernetes
-artifact: {image: "fareline-engine:0.8.0", model: .deps/pilot-model/src}
+artifact: {image: "fareline-engine:0.8.1", model: .deps/pilot-model/src}
 engine:
   # A migration whose locks would make writes wait on a table of more rows
   # stops the release before it runs (compiler plan 0046): split the change.

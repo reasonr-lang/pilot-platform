@@ -20,20 +20,20 @@ permissions:
 jobs:
   check:
     if: github.event.action != 'closed'
-    uses: reasonr-lang/reasonr-deploy/.github/workflows/platform.yml@v0.8.0
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/platform.yml@v0.8.1
     with:
-      deploy-ref: v0.8.0
+      deploy-ref: v0.8.1
       postgres: true
       targets: ui fmt-check vet lint test images
-      image: fareline-engine:0.8.0
+      image: fareline-engine:0.8.1
       publish: true
 
   staging:
     needs: check
     if: vars.GITOPS != '' && github.event_name == 'push'
-    uses: reasonr-lang/reasonr-deploy/.github/workflows/deploy.yml@v0.8.0
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/deploy.yml@v0.8.1
     with:
-      deploy-ref: v0.8.0
+      deploy-ref: v0.8.1
       environment: staging-k8s
       gitops: ${{ vars.GITOPS }}
       build: make ui images
@@ -44,9 +44,9 @@ jobs:
   preview:
     needs: check
     if: vars.GITOPS != '' && github.event_name == 'pull_request' && github.event.action != 'closed'
-    uses: reasonr-lang/reasonr-deploy/.github/workflows/deploy.yml@v0.8.0
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/deploy.yml@v0.8.1
     with:
-      deploy-ref: v0.8.0
+      deploy-ref: v0.8.1
       environment: staging-k8s
       gitops: ${{ vars.GITOPS }}
       preview: pr-${{ github.event.number }}
@@ -57,9 +57,9 @@ jobs:
 
   preview-stop:
     if: vars.GITOPS != '' && github.event_name == 'pull_request' && github.event.action == 'closed'
-    uses: reasonr-lang/reasonr-deploy/.github/workflows/deploy.yml@v0.8.0
+    uses: reasonr-lang/reasonr-deploy/.github/workflows/deploy.yml@v0.8.1
     with:
-      deploy-ref: v0.8.0
+      deploy-ref: v0.8.1
       environment: staging-k8s
       gitops: ${{ vars.GITOPS }}
       preview: pr-${{ github.event.number }}
