@@ -247,3 +247,11 @@ staging-vms: archive .deploy/staging-vms/realms/default.json
 	cd "$(PILOT_MODEL)" && REASONR_SYSTEMS_SECRET="$$(cat $(CURDIR)/.deploy/staging-vms/secrets/systems-secret)" \
 	  reasonr-auth realm --tenant default --title Fareline --engine http://app.fareline.test:8080 \
 	  --phone Rider,Driver --agents src > $(CURDIR)/$@
+
+# The stages of continuous delivery (reasonr-release): commit — the fast
+# checks, the tests on PostgreSQL skipped without its address, before
+# every commit (.githooks/pre-commit) and first in a release; acceptance —
+# the engine's tests on a live PostgreSQL (REASONR_TEST_POSTGRES).
+.PHONY: commit acceptance
+commit: fmt-check vet lint test
+acceptance: test
