@@ -252,6 +252,20 @@ staging-vms: archive .deploy/staging-vms/realms/default.json
 # checks, the tests on PostgreSQL skipped without its address, before
 # every commit (.githooks/pre-commit) and first in a release; acceptance —
 # the engine's tests on a live PostgreSQL (REASONR_TEST_POSTGRES).
-.PHONY: commit acceptance
-commit: fmt-check vet lint test
+.PHONY: commit acceptance config-check
+commit: fmt-check vet lint test config-check
 acceptance: test
+
+# Every engine configuration against the pinned model (reasonrd check): an
+# error but C0014 fails — the UI directory is the image's, not this
+# machine's. 0.8.1's acceptance stage found the engines without the store
+# of the reports' analytics rows (C0019).
+CONFIGS = engine.yaml engine.dev.yaml deploy/environments/staging/engine.yaml deploy/environments/staging-k8s/engine.yaml
+config-check:
+	@for f in $(CONFIGS); do \
+	  out=$$(reasonrd check --config $$f "$(PILOT_MODEL)/src" 2>&1); \
+	  bad=$$(echo "$$out" | grep ': error ' | grep -v ' error C0014:'); \
+	  if [ -n "$$bad" ]; then echo "$$bad"; exit 1; fi; \
+	  echo "$$f: no error but the image's UI directory"; \
+	done
+
