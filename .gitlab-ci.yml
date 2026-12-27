@@ -8,13 +8,13 @@
 stages: [test, deploy]
 
 include:
-  - component: $CI_SERVER_FQDN/reasonr-lang/reasonr-deploy/platform@v0.8.1
+  - component: $CI_SERVER_FQDN/reasonr-lang/reasonr-deploy/platform@v0.8.2
     inputs:
       deploy-repo: $CI_SERVER_URL/reasonr-lang/reasonr-deploy.git
-      deploy-ref: v0.8.1
+      deploy-ref: v0.8.2
       targets: ui fmt-check vet lint test
-  - component: $CI_SERVER_FQDN/reasonr-lang/reasonr-deploy/deploy@v0.8.1
+  - component: $CI_SERVER_FQDN/reasonr-lang/reasonr-deploy/deploy@v0.8.2
     inputs:
       deploy-repo: $CI_SERVER_URL/reasonr-lang/reasonr-deploy.git
-      deploy-ref: v0.8.1
+      deploy-ref: v0.8.2
       environment: staging-k8s
